@@ -17,6 +17,7 @@
 package js
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"math/big"
@@ -316,5 +317,55 @@ func TestSetup(t *testing.T) {
 	}
 	if string(have) != `"bar"` {
 		t.Errorf("tracer returned wrong result. have: %s, want: \"bar\"\n", string(have))
+	}
+}
+
+type codeStatedb struct {
+	dummyStatedb
+	code []byte
+}
+
+func (s *codeStatedb) GetCode(common.Address) []byte { return s.code }
+
+// TestTracerBuffersAreCopies checks that a tracer writing to the buffers it is
+// handed cannot change the call input or the code held by the state.
+func TestTracerBuffersAreCopies(t *testing.T) {
+	const js = `{
+		step: function(log, db) { var c = db.getCode(log.contract.getAddress()); c[0] = 0xff },
+		fault: function() {},
+		result: function(ctx) { ctx.input[0] = 0xff; return null }
+	}`
+	tracer, err := newJsTracer(js, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var (
+		vmctx    = testCtx()
+		code     = []byte{byte(vm.PUSH1), 0x1, byte(vm.PUSH1), 0x1, 0x0}
+		input    = []byte{0x01, 0x02, 0x03, 0x04}
+		statedb  = &codeStatedb{code: common.CopyBytes(code)}
+		env      = vm.NewEVM(vmctx.blockCtx, vmctx.txCtx, statedb, params.TestChainConfig, vm.Config{Tracer: tracer})
+		startGas = uint64(10000)
+		value    = uint256.NewInt(0)
+		contract = vm.NewContract(account{}, account{}, value, startGas)
+	)
+	contract.Code = common.CopyBytes(code)
+
+	tracer.CaptureTxStart(31000)
+	tracer.CaptureStart(env, contract.Caller(), contract.Address(), false, input, startGas, value.ToBig())
+	ret, err := env.Interpreter().Run(contract, input, false)
+	tracer.CaptureEnd(ret, startGas-contract.Gas, err)
+	tracer.CaptureTxEnd(contract.Gas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tracer.GetResult(); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(statedb.code, code) {
+		t.Errorf("tracer changed the code held by the state: have %x, want %x", statedb.code, code)
+	}
+	if want := []byte{0x01, 0x02, 0x03, 0x04}; !bytes.Equal(input, want) {
+		t.Errorf("tracer changed the call input: have %x, want %x", input, want)
 	}
 }
