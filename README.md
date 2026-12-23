@@ -14,10 +14,10 @@ Doraji is Metadium's next hard fork: a subset of Ethereum's Prague and Osaka EIP
 
 | Network | Activation block | Activation time |
 |---------|------------------|-----------------|
-| Testnet | 93,963,908 | 2026-11-10 11:00 KST (scheduled) |
-| Mainnet | not scheduled | set in a later release, after the testnet has run past its fork |
+| Testnet | 93,963,908 | 2026-11-10 11:00 KST (activated) |
+| Mainnet | 125,582,690 | 2027-02-24 12:00 KST (scheduled) |
 
-Every testnet node must run m1.3.0 or later before block 93,963,908: an older binary stops importing at the activation block. This release changes nothing for the mainnet.
+Every mainnet node must run m1.3.1 or later before block 125,582,690: an older binary stops importing at the activation block. The activation time is estimated from a 2.000 s block time and is re-measured before the fork.
 
 ## Camellia Fork
 

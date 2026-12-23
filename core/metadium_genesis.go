@@ -12307,6 +12307,7 @@ var (
     "applepieBlock": 73225410,
     "bokbunjaBlock": 73225410,
     "camelliaBlock": 117764000,
+    "dorajiBlock": 125582690,
     "ethash": {}
   },
   "difficulty": "0x1",
