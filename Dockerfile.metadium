@@ -57,8 +57,8 @@ ENV CXX=g++-11
 # GO_SHA256 belongs to GO_VERSION and both change together. Without it the
 # tarball was piped straight into tar with nothing verifying what arrived.
 # Checksums: https://go.dev/dl/
-ARG GO_VERSION=1.26.11
-ARG GO_SHA256=9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+ARG GO_VERSION=1.26.12
+ARG GO_SHA256=625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f
 
 RUN curl -sL -o /tmp/go.tar.gz https://dl.google.com/go/go${GO_VERSION}.linux-amd64.tar.gz && \
     echo "${GO_SHA256}  /tmp/go.tar.gz" | sha256sum -c - && \
