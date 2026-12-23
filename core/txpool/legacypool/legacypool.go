@@ -1480,6 +1480,12 @@ func (pool *LegacyPool) runReorg(done chan struct{}, reset *txpoolResetRequest, 
 				delete(events, addr)
 			}
 		}
+		// The reset rebuilt the pending nonces from the chain state. Put back
+		// the ones the pending transactions imply before promoting, or a queued
+		// transaction that follows them looks gapped and stays in the queue.
+		for addr, list := range pool.pending {
+			pool.pendingNonces.set(addr, max(pool.pendingNonces.get(addr), list.LastElement().Nonce()+1))
+		}
 		// Reset needs promote for all addresses
 		promoteAddrs = make([]common.Address, 0, len(pool.queue))
 		for addr := range pool.queue {

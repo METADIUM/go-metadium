@@ -19,7 +19,9 @@ package types
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/ethereum/go-ethereum/common"
@@ -192,5 +194,38 @@ func assertSetCodeEqual(t *testing.T, want, got *Transaction) {
 	}
 	if g.To != w.To || g.Nonce != w.Nonce || g.Gas != w.Gas || !bytes.Equal(g.Data, w.Data) || len(g.AccessList) != 1 {
 		t.Fatalf("fields differ: %+v vs %+v", g, w)
+	}
+}
+
+// TestSetCodeAuthorizationJSONYParity checks that the yParity field of an
+// authorization is restricted to 0 or 1 when decoded from JSON, matching the
+// transaction-level yParity handling, instead of being truncated into uint8.
+func TestSetCodeAuthorizationJSONYParity(t *testing.T) {
+	for _, tt := range []struct {
+		yParity string
+		want    uint8
+		wantErr error
+	}{
+		{"0x0", 0, nil},
+		{"0x1", 1, nil},
+		{"0x2", 0, errInvalidYParity},
+		{"0x100", 0, errInvalidYParity},
+	} {
+		input := `{"chainId":"0x1","address":"0x0000000000000000000000000000000000000001","nonce":"0x0","yParity":"` + tt.yParity + `","r":"0x1","s":"0x1"}`
+		var auth SetCodeAuthorization
+		err := json.Unmarshal([]byte(input), &auth)
+		if !errors.Is(err, tt.wantErr) {
+			t.Errorf("yParity %s: error %v, want %v", tt.yParity, err, tt.wantErr)
+			continue
+		}
+		if err == nil && auth.V != tt.want {
+			t.Errorf("yParity %s: V = %d, want %d", tt.yParity, auth.V, tt.want)
+		}
+		if err == nil {
+			out, _ := json.Marshal(auth)
+			if !strings.Contains(string(out), `"yParity":"`+tt.yParity+`"`) {
+				t.Errorf("yParity %s: round trip produced %s", tt.yParity, out)
+			}
+		}
 	}
 }

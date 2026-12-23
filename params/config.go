@@ -168,6 +168,7 @@ var (
 		ApplepieBlock:       big.NewInt(73_225_410),
 		BokbunjaBlock:       big.NewInt(73_225_410),
 		CamelliaBlock:       big.NewInt(117_764_000), // 2026-08-27 12:00 KST mainnet activation
+		DorajiBlock:         big.NewInt(125_582_690), // 2027-02-24 12:00 KST mainnet activation
 		Ethash:              new(EthashConfig),
 	}
 

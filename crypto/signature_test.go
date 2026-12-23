@@ -158,3 +158,18 @@ func BenchmarkDecompressPubkey(b *testing.B) {
 		}
 	}
 }
+
+// A recovery id is 0..3. The cgo and the pure Go implementations must agree on
+// rejecting anything else.
+func TestEcrecoverRecoveryID(t *testing.T) {
+	for id := 4; id < 256; id++ {
+		sig := common.CopyBytes(testsig)
+		sig[RecoveryIDOffset] = byte(id)
+		if pub, err := Ecrecover(testmsg, sig); err == nil {
+			t.Errorf("recovery id %d: recovered %x, want an error", id, pub)
+		}
+		if pub, err := SigToPub(testmsg, sig); err == nil {
+			t.Errorf("recovery id %d: SigToPub recovered %v, want an error", id, pub)
+		}
+	}
+}

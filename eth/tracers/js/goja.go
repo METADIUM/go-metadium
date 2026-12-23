@@ -258,7 +258,7 @@ func (t *jsTracer) CaptureStart(env *vm.EVM, from common.Address, to common.Addr
 		return
 	}
 	t.ctx["to"] = toVal
-	inputVal, err := t.toBuf(t.vm, input)
+	inputVal, err := t.toBuf(t.vm, common.CopyBytes(input))
 	if err != nil {
 		cancel(err)
 		return
@@ -728,7 +728,7 @@ func (do *dbObj) GetCode(addrSlice goja.Value) goja.Value {
 	}
 	addr := common.BytesToAddress(a)
 	code := do.db.GetCode(addr)
-	res, err := do.toBuf(do.vm, code)
+	res, err := do.toBuf(do.vm, common.CopyBytes(code))
 	if err != nil {
 		do.vm.Interrupt(err)
 		return nil
