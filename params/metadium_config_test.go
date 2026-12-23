@@ -46,6 +46,7 @@ func TestMetadiumChainConfigsPinned(t *testing.T) {
 				"ApplepieBlock":       big.NewInt(73_225_410),
 				"BokbunjaBlock":       big.NewInt(73_225_410),
 				"CamelliaBlock":       big.NewInt(117_764_000),
+				"DorajiBlock":         big.NewInt(125_582_690),
 			},
 			daoFork: true,
 		},

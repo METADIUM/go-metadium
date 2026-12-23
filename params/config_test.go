@@ -225,23 +225,27 @@ func TestDorajiScheduling(t *testing.T) {
 		t.Fatal("banner shows an unscheduled fork")
 	}
 
-	// The testnet schedules the fork (m1.3.0); the mainnet gets its block in
-	// a later release, once the testnet has run past its fork.
-	tn := MetadiumTestnetChainConfig
-	if tn.DorajiBlock == nil || tn.DorajiBlock.Cmp(big.NewInt(93_963_908)) != 0 {
-		t.Fatalf("testnet: dorajiBlock = %v, want 93963908", tn.DorajiBlock)
-	}
-	if tn.IsDoraji(big.NewInt(93_963_907)) || !tn.IsDoraji(big.NewInt(93_963_908)) {
-		t.Fatal("testnet: doraji does not activate exactly at the fork block")
-	}
-	if tn.CamelliaBlock.Cmp(tn.DorajiBlock) >= 0 {
-		t.Fatalf("testnet: camelliaBlock %v is not before dorajiBlock %v", tn.CamelliaBlock, tn.DorajiBlock)
-	}
-	mn := MetadiumMainnetChainConfig
-	if mn.DorajiBlock != nil {
-		t.Fatalf("mainnet: dorajiBlock scheduled at %v", mn.DorajiBlock)
-	}
-	if mn.IsDoraji(new(big.Int).Lsh(big.NewInt(1), 62)) {
-		t.Fatal("mainnet: doraji active with no fork block")
+	// The testnet activated the fork with m1.3.0, the mainnet with m1.3.1.
+	for _, net := range []struct {
+		name  string
+		pc    *ChainConfig
+		block int64
+	}{
+		{"testnet", MetadiumTestnetChainConfig, 93_963_908},
+		{"mainnet", MetadiumMainnetChainConfig, 125_582_690},
+	} {
+		pc := net.pc
+		if pc.DorajiBlock == nil || pc.DorajiBlock.Cmp(big.NewInt(net.block)) != 0 {
+			t.Fatalf("%s: dorajiBlock = %v, want %d", net.name, pc.DorajiBlock, net.block)
+		}
+		if pc.IsDoraji(big.NewInt(net.block-1)) || !pc.IsDoraji(big.NewInt(net.block)) {
+			t.Fatalf("%s: doraji does not activate exactly at the fork block", net.name)
+		}
+		if pc.CamelliaBlock.Cmp(pc.DorajiBlock) >= 0 {
+			t.Fatalf("%s: camelliaBlock %v is not before dorajiBlock %v", net.name, pc.CamelliaBlock, pc.DorajiBlock)
+		}
+		if err := pc.CheckConfigForkOrder(); err != nil {
+			t.Fatalf("%s: fork order: %v", net.name, err)
+		}
 	}
 }
